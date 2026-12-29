@@ -1,0 +1,159 @@
+
+# ==========================================
+# PYTHON
+# ==========================================
+
+# Bytecode and cache
+__pycache__/
+*.py[codz]
+*$py.class
+*.so
+
+# Python packaging and distribution
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Python testing and coverage
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+nosetests.xml
+.cache/
+.hypothesis/
+
+# Python environments
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+conda-meta/
+
+# Python tools
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.pybuilder/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Python frameworks
+instance/
+.webassets-cache
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+.streamlit/secrets.toml
+
+# Python logs
+pip-log.txt
+pip-delete-this-directory.txt
+*.log
+
+# ==========================================
+# NODE.JS / NPM / REACT / VITE
+# ==========================================
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Package manager logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Package manager and tool caches
+.npm/
+.eslintcache
+.parcel-cache/
+
+# ==========================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ==========================================
+
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.envrc
+
+# ==========================================
+# OPERATING SYSTEM FILES
+# ==========================================
+
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# EDITORS & IDEs
+# ==========================================
+
+.vscode/
+.idea/
+.spyderproject
+.spyproject
+.ropeproject
+
+# ==========================================
+# TEMPORARY FILES
+# ==========================================
+
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+tempCodeRunnerFile.py
+
+# ==========================================
+# DOCUMENTATION BUILD OUTPUT
+# ==========================================
+
+/site
+docs/_build/
+
+# ==========================================
+# OTHER
+# ==========================================
+
+*.pid
+*.seed
+*.rdb
+*.aof
