@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recycling Sorter — Teachable Machine</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #f3f6f4; color: #17231d; }
+    main { max-width: 760px; margin: 36px auto; padding: 28px; background: white;
+           border-radius: 18px; box-shadow: 0 8px 30px #173a2414; }
+    h1 { margin-top: 0; }
+    p { line-height: 1.55; }
+    .note { background: #eef6ef; padding: 12px 14px; border-radius: 10px; }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0; }
+    button, input { font: inherit; }
+    button { border: 0; border-radius: 9px; padding: 10px 15px; background: #176b3a;
+             color: white; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    input[type=file] { max-width: 100%; }
+    #preview { display: block; max-width: 100%; max-height: 360px; margin: 14px 0;
+               border-radius: 12px; }
+    #webcam-container canvas { max-width: 100%; border-radius: 12px; }
+    #status { min-height: 1.5em; color: #43564a; }
+    #results { margin-top: 18px; }
+    .result { margin: 12px 0; }
+    .bar { height: 12px; background: #e5ece7; border-radius: 99px; overflow: hidden; }
+    .fill { height: 100%; width: 0; background: #279653; }
+    .result-label { display: flex; justify-content: space-between; gap: 12px; }
+    .small { font-size: .9rem; color: #536258; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>♻️ Recycling Sorter</h1>
+  <p>Use the image recognition model to classify an item as
+     <strong>Paper</strong>, <strong>Plastic</strong>, or <strong>Metal</strong>. The result is a
+     sorting suggestion, not a guarantee—check local recycling rules.</p>
+<div class="controls">
+    <button id="start-camera">Start camera</button>
+    <button id="stop-camera" disabled>Stop camera</button>
+  </div>
+  <div id="webcam-container"></div>
+  <p class="small">Or choose a photo from your device:</p>
+  <input id="image-input" type="file" accept="image/*">
+  <img id="preview" alt="Selected item preview" hidden>
+  <div class="controls">
+    <button id="classify-image" disabled>Classify photo</button>
+  </div>
+  <p id="status" role="status">Model not loaded yet.</p>
+  <section id="results" aria-live="polite"></section>
+  <p class="small">For better results, photograph one item at a time in clear lighting. If the
+    prediction is uncertain, try another angle or sort according to your local authority's rules.</p>
+</main>
+
+<!-- TensorFlow.js and the Teachable Machine image helper -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
+<script>
+  // Replace this with the URL shown after uploading your trained Teachable Machine model.
+  // Example format: "https://teachablemachine.withgoogle.com/models/XXXXXXXXX/"
+  const MODEL_URL = "https://teachablemachine.withgoogle.com/models/8FJuHE69C/";
+
+  let model = null;
+  let webcam = null;
+  let animationId = null;
+  let selectedImage = null;
+
+  const statusEl = document.getElementById("status");
+  const resultsEl = document.getElementById("results");
+  const cameraBox = document.getElementById("webcam-container");
+  const startBtn = document.getElementById("start-camera");
+  const stopBtn = document.getElementById("stop-camera");
+  const imageInput = document.getElementById("image-input");
+  const preview = document.getElementById("preview");
+  const classifyBtn = document.getElementById("classify-image");
+
+  async function loadModel() {
+    if (model) return model;
+    if (MODEL_URL.startsWith("PASTE_")) {
+      throw new Error("Add your exported Teachable Machine model URL to MODEL_URL in the HTML file.");
+    }
+    const base = MODEL_URL.endsWith("/") ? MODEL_URL : MODEL_URL + "/";
+    statusEl.textContent = "Loading model…";
+    model = await tmImage.load(base + "model.json", base + "metadata.json");
+    statusEl.textContent = "Model ready. Start the camera or choose a photo.";
+    return model;
+  }
+
+  function showPredictions(predictions) {
+    resultsEl.replaceChildren();
+    const sorted = [...predictions].sort((a, b) => b.probability - a.probability);
+    sorted.forEach((p, index) => {
+      const row = document.createElement("div");
+      row.className = "result";
+      const label = document.createElement("div");
+      label.className = "result-label";
+      const name = document.createElement("strong");
+      name.textContent = p.className;
+      const percent = document.createElement("span");
+      percent.textContent = (p.probability * 100).toFixed(1) + "%";
+      label.append(name, percent);
+      const bar = document.createElement("div");
+      bar.className = "bar";
+      const fill = document.createElement("div");
+      fill.className = "fill";
+      fill.style.width = (p.probability * 100) + "%";
+      bar.append(fill);
+      row.append(label, bar);
+      resultsEl.append(row);
+    });
+    const best = sorted[0];
+    statusEl.textContent = best.probability >= 0.65
+      ? "Suggested category: " + best.className
+      : "Low confidence — check the item manually or try another photo.";
+  }
+
+  async function classify(source) {
+    try {
+      await loadModel();
+      statusEl.textContent = "Classifying…";
+      const predictions = await model.predict(source);
+      showPredictions(predictions);
+    } catch (error) {
+      statusEl.textContent = error.message || "Could not classify this image.";
+    }
+  }
+
+  startBtn.addEventListener("click", async () => {
+    try {
+      await loadModel();
+      webcam = new tmImage.Webcam(320, 320, true);
+      await webcam.setup();
+      await webcam.play();
+      cameraBox.replaceChildren(webcam.canvas);
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      statusEl.textContent = "Camera running. Point it at one item.";
+      const loop = async () => {
+        if (!webcam) return;
+        webcam.update();
+        const predictions = await model.predict(webcam.canvas);
+        showPredictions(predictions);
+        animationId = requestAnimationFrame(loop);
+      };
+      loop();
+    } catch (error) {
+      statusEl.textContent = error.message || "Camera could not be started. Check browser permissions.";
+    }
+  });
+
+  stopBtn.addEventListener("click", () => {
+    if (animationId) cancelAnimationFrame(animationId);
+    if (webcam) { webcam.stop(); webcam = null; }
+    cameraBox.replaceChildren();
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+    statusEl.textContent = "Camera stopped.";
+  });
+
+  imageInput.addEventListener("change", () => {
+    const file = imageInput.files && imageInput.files[0];
+    if (!file) return;
+    if (selectedImage) URL.revokeObjectURL(selectedImage.src);
+    selectedImage = new Image();
+    selectedImage.onload = () => {
+      preview.hidden = false;
+      classifyBtn.disabled = false;
+      statusEl.textContent = "Photo ready. Select “Classify photo”.";
+    };
+    selectedImage.onerror = () => { statusEl.textContent = "Could not read that image."; };
+    selectedImage.src = URL.createObjectURL(file);
+    preview.src = selectedImage.src;
+  });
+
+  classifyBtn.addEventListener("click", () => {
+    if (selectedImage) classify(selectedImage);
+  });
+</script>
+</body>
+</html>
