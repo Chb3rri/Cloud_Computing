@@ -16,7 +16,7 @@ function App() {
     setResult(null)
 
     try {
-        const response = await fetch('/api/predict', {
+        const response = await fetch('https://sentiment-backend-sentiment-analysis.2.rahtiapp.fi/predict', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
