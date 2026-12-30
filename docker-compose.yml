@@ -1,0 +1,15 @@
+
+services:
+  backend:
+    build: ./sentiment-backend
+    container_name: sentiment-backend
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./sentiment-analyzer
+    container_name: sentiment-frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend

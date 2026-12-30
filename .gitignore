@@ -157,3 +157,9 @@ docs/_build/
 *.seed
 *.rdb
 *.aof
+
+# Docker
+*.log
+
+# Local model and temporary files
+.DS_Store

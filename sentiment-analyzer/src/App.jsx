@@ -5,18 +5,41 @@ import './App.css'
 function App() {
   const [text, setText] = useState('')
   const [result, setResult] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const analyzeSentiment = () => {
+  const analyzeSentiment = async () => {
     if (!text.trim()) return
 
-    const sentiments = ['Positive', 'Negative', 'Neutral']
-    const randomSentiment =
-      sentiments[Math.floor(Math.random() * sentiments.length)]
+    setLoading(true)
+    setError('')
+    setResult(null)
 
-    setResult({
-      sentiment: randomSentiment,
-      confidence: Math.floor(Math.random() * 30 + 70)
-    })
+    try {
+        const response = await fetch('/api/predict', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ text: text })
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.detail || data.error || 'Prediction failed')
+      }
+
+      setResult({
+        sentiment: data.sentiment
+      })
+
+    } catch (err) {
+      setError('Could not connect to the backend. Make sure it is running.')
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -30,18 +53,24 @@ function App() {
         onChange={(e) => {
           setText(e.target.value)
           setResult(null)
+          setError('')
         }}
       />
 
-      <button onClick={analyzeSentiment}>
-        Analyze Sentiment
+      <button onClick={analyzeSentiment} disabled={loading || !text.trim()}>
+        {loading ? 'Analyzing...' : 'Analyze Sentiment'}
       </button>
+
+      {error && (
+        <div className="error">
+          <p>{error}</p>
+        </div>
+      )}
 
       {result && (
         <div className="result">
           <h2>{result.sentiment}</h2>
-          <p>Confidence: {result.confidence}%</p>
-          <p>Note: This is a simulated result.</p>
+          <p>Prediction from your trained machine-learning model.</p>
         </div>
       )}
     </div>
