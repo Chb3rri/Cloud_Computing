@@ -1,10 +1,11 @@
-
 services:
   backend:
     build: ./sentiment-backend
     container_name: sentiment-backend
     ports:
       - "8000:8000"
+    environment:
+      - DEBUG=true
 
   frontend:
     build: ./sentiment-analyzer

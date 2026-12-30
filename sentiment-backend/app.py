@@ -3,11 +3,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import joblib
+import os
 
 # Load the trained sentiment model
 model = joblib.load("sentiment_model.pkl")
 
-app = FastAPI(title="Sentiment Analysis API")
+DEBUG = os.getenv("DEBUG", "false").lower() == "true"
+
+app = FastAPI(
+    title="Sentiment Analysis API",
+    debug=DEBUG
+)
 
 # Allow requests from the frontend
 app.add_middleware(
